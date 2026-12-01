@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noor Heritage Museum — Accessible Cultural Guide</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Live region for screen-reader announcements -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="site-header">
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">🏛️</span>
+        <div>
+          <h1 id="app-title">Noor Heritage Museum Guide</h1>
+          <p class="subtitle" id="app-subtitle">Simulated Venue Data • WCAG 2.2 AA Compliant</p>
+        </div>
+      </div>
+
+      <!-- Global Controls: Role, Language, Quiet Mode, High Contrast -->
+      <div class="global-controls" role="region" aria-label="Accessibility and Session Controls">
+        <label class="control-group">
+          <span class="control-label">Role:</span>
+          <select id="role-select" aria-label="Select user role">
+            <option value="visitor">General Visitor</option>
+            <option value="accessible">Low-Vision / Deaf Visitor</option>
+            <option value="curator">Museum Curator</option>
+          </select>
+        </label>
+
+        <label class="control-group">
+          <span class="control-label">Language:</span>
+          <select id="lang-select" aria-label="Select display language">
+            <option value="en">English (EN)</option>
+            <option value="ur">اردو (UR)</option>
+          </select>
+        </label>
+
+        <button type="button" id="quiet-mode-btn" class="toggle-btn" aria-pressed="false">
+          🔇 Quiet Mode: OFF
+        </button>
+
+        <button type="button" id="contrast-btn" class="toggle-btn" aria-pressed="false">
+          ◑ High Contrast
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Navigation -->
+    <nav class="main-nav" aria-label="Primary Views">
+      <button type="button" class="nav-tab active" data-view="explore" aria-current="page">
+        1. Explore Exhibits (<span id="exhibit-count-badge">0</span>)
+      </button>
+      <button type="button" class="nav-tab" data-view="tour">
+        2. Guided Tour & Player
+      </button>
+      <button type="button" class="nav-tab" data-view="map">
+        3. Indoor Map & Route
+      </button>
+      <button type="button" class="nav-tab" data-view="saved">
+        4. Saved Itinerary (<span id="saved-count-badge">0</span>)
+      </button>
+      <button type="button" class="nav-tab curator-only hidden" data-view="curator">
+        5. Curator Studio
+      </button>
+    </nav>
+  </header>
+
+  <!-- Global Error / Recovery Banner -->
+  <div id="alert-banner" class="alert-banner hidden" role="alert">
+    <div class="alert-content">
+      <strong id="alert-title">Notice</strong>
+      <p id="alert-message"></p>
+    </div>
+    <div class="alert-actions">
+      <button type="button" id="alert-recover-btn" class="btn btn-secondary">Recover / Undo</button>
+      <button type="button" id="alert-dismiss-btn" class="btn btn-ghost" aria-label="Dismiss notification">✕</button>
+    </div>
+  </div>
+
+  <main id="main-content" class="container">
+    <!-- ==================== VIEW 1: EXPLORE EXHIBITS ==================== -->
+    <section id="view-explore" class="view-section active" aria-labelledby="explore-heading">
+      <div class="section-header">
+        <h2 id="explore-heading">Exhibit Directory & Personalized Recommendations</h2>
+        <p class="helper-text">
+          No audio autoplays. Every exhibit includes full text transcripts, captions, audio descriptions, and verified historical citations.
+        </p>
+      </div>
+
+      <!-- Recommendation & Filter Bar -->
+      <div class="filter-panel">
+        <div class="filter-row">
+          <label class="field">
+            <span>Search title, era, or tag</span>
+            <input type="search" id="search-input" placeholder="e.g., Gandhara, Astrolabe, Calligraphy..." />
+          </label>
+
+          <label class="field">
+            <span>Gallery Wing</span>
+            <select id="wing-filter">
+              <option value="ALL">All Wings (Floors 1 & 2)</option>
+              <option value="North Wing">North Wing (Floor 1 — Ancient)</option>
+              <option value="East Wing">East Wing (Floor 1 — Science & Trade)</option>
+              <option value="West Wing">West Wing (Floor 2 — Manuscripts & Art)</option>
+              <option value="South Gallery">South Gallery (Floor 2 — Textiles)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Visit Duration (Tour Planner)</span>
+            <select id="duration-select">
+              <option value="30">Short Visit (30 mins • ~3 exhibits)</option>
+              <option value="60" selected>Standard Visit (60 mins • ~6 exhibits)</option>
+              <option value="90">Deep Dive (90 mins • ~9 exhibits)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="filter-toggles">
+          <label class="checkbox-label">
+            <input type="checkbox" id="step-free-only" />
+            <span>Step-free wheelchair accessible only</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="hide-closed" />
+            <span>Hide closed/restoration exhibits</span>
+          </label>
+          <button type="button" id="generate-tour-btn" class="btn btn-primary">
+            ✨ Build Personalized Tour
+          </button>
+          <button type="button" id="reset-filters-btn" class="btn btn-secondary">
+            Reset Filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading / Empty / Data States -->
+      <div id="loading-state" class="state-box hidden" role="status">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading cultural collection...</p>
+      </div>
+
+      <div id="empty-state" class="state-box hidden" role="status">
+        <h3>No matching exhibits found</h3>
+        <p>Try clearing a wing filter or enabling closed exhibits to see items under restoration.</p>
+        <button type="button" id="empty-reset-btn" class="btn btn-primary">Clear All Filters</button>
+      </div>
+
+      <div id="exhibit-grid" class="exhibit-grid" aria-live="polite"></div>
+
+      <!-- Pagination -->
+      <div class="pagination-bar" id="pagination-bar">
+        <button type="button" id="prev-page-btn" class="btn btn-secondary">← Previous</button>
+        <span id="page-info">Page 1 of 1</span>
+        <button type="button" id="next-page-btn" class="btn btn-secondary">Next →</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: GUIDED TOUR & MULTIMEDIA PLAYER ==================== -->
+    <section id="view-tour" class="view-section hidden" aria-labelledby="tour-heading">
+      <div class="section-header">
+        <h2 id="tour-heading">Guided Tour & Accessible Interpretation</h2>
+        <p class="helper-text">
+          Equivalent multi-modal experience: switch between Text-Only, Transcript, Captions, and Simulated Audio Description at your own pace.
+        </p>
+      </div>
+
+      <div class="tour-layout">
+        <!-- Active Exhibit Reader / Player -->
+        <article class="player-card" id="active-player-card">
+          <div class="player-header">
+            <div>
+              <span class="badge" id="player-wing-badge">North Wing • Floor 1</span>
+              <span class="badge badge-status" id="player-status-badge">Open</span>
+              <h3 id="player-title">Select an exhibit to begin</h3>
+              <p class="meta-line" id="player-meta">Era • Accession ID • Step-Free Status</p>
+            </div>
+            <div class="player-pace-controls">
+              <label>
+                <span>Reading / Audio Pace:</span>
+                <select id="pace-select">
+                  <option value="0.75">0.75x (Relaxed)</option>
+                  <option value="1" selected>1.0x (Standard)</option>
+                  <option value="1.25">1.25x (Brisk)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Closed Exhibit Recovery Notice -->
+          <div id="closed-exhibit-notice" class="warning-box hidden" role="alert">
+            <strong>⚠️ Exhibit Temporarily Closed for Conservation</strong>
+            <p id="closed-reason-text">This artifact is currently off-display. Full digital interpretation remains available below, or you can jump to a nearby alternative.</p>
+            <button type="button" id="jump-alternative-btn" class="btn btn-secondary">Go to Nearest Open Alternative</button>
+          </div>
+
+          <!-- Mode Tabs (Equivalent Access) -->
+          <div class="mode-tabs" role="tablist" aria-label="Interpretation format">
+            <button type="button" role="tab" class="mode-tab active" data-mode="standard" aria-selected="true">
+              📖 Full Story & Transcript
+            </button>
+            <button type="button" role="tab" class="mode-tab" data-mode="audiodesc" aria-selected="false">
+              👁️ Visual / Audio Description
+            </button>
+            <button type="button" role="tab" class="mode-tab" data-mode="captions" aria-selected="false">
+              💬 Timed Captions
+            </button>
+          </div>
+
+          <!-- Simulated Audio Bar (Muted in Quiet Mode, Never Autoplays) -->
+          <div class="audio-sim-bar" id="audio-sim-bar">
+            <button type="button" id="play-pause-btn" class="btn btn-primary">
+              ▶ Play Simulated Narration
+            </button>
+            <div class="progress-wrapper">
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="audio-progress-bar">
+                <div class="progress-fill" id="audio-progress-fill" style="width: 0%"></div>
+              </div>
+              <span id="audio-time-label">00:00 / 00:45</span>
+            </div>
+          </div>
+
+          <!-- Interpretation Content -->
+          <div class="interpretation-body" id="interpretation-body">
+            <p id="player-story-text">Choose an exhibit from the Explore tab or start a Guided Tour.</p>
+          </div>
+
+          <!-- Historical Provenance & Ethical Citation -->
+          <div class="citation-box">
+            <h4>Historical Source & Curatorial Note</h4>
+            <p id="player-citation">—</p>
+            <p class="small-note" id="player-explainability">Why recommended: —</p>
+          </div>
+
+          <!-- Tour Stepper Controls -->
+          <div class="tour-stepper">
+            <button type="button" id="prev-stop-btn" class="btn btn-secondary">← Previous Stop</button>
+            <span id="tour-stop-indicator">Stop 0 of 0</span>
+            <button type="button" id="next-stop-btn" class="btn btn-primary">Next Stop →</button>
+          </div>
+        </article>
+
+        <!-- Tour Queue Sidebar -->
+        <aside class="tour-sidebar" aria-label="Current Guided Tour Stops">
+          <h3>Active Tour Queue</h3>
+          <ol id="tour-queue-list" class="tour-queue-list"></ol>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: INDOOR MAP & COMPUTER GRAPHICS ==================== -->
+    <section id="view-map" class="view-section hidden" aria-labelledby="map-heading">
+      <div class="section-header">
+        <h2 id="map-heading">Interactive Museum Floor Plan & Accessible Routing</h2>
+        <p class="helper-text">
+          Procedural HTML5 Canvas rendering with zoom/pan controls, step-free elevator routing, and a complete non-visual text route alternative.
+        </p>
+      </div>
+
+      <div class="map-controls">
+        <label class="field">
+          <span>Floor Level:</span>
+          <select id="floor-select">
+            <option value="1">Floor 1 (North & East Wings)</option>
+            <option value="2">Floor 2 (West Wing & South Gallery)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Destination Exhibit:</span>
+          <select id="map-dest-select"></select>
+        </label>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="map-step-free" checked />
+          <span>Enforce Step-Free Route (Elevator Only)</span>
+        </label>
+
+        <div class="zoom-buttons" role="group" aria-label="Map zoom and view controls">
+          <button type="button" id="zoom-in-btn" class="btn btn-secondary" aria-label="Zoom in map">＋ Zoom In</button>
+          <button type="button" id="zoom-out-btn" class="btn btn-secondary" aria-label="Zoom out map">－ Zoom Out</button>
+          <button type="button" id="zoom-reset-btn" class="btn btn-secondary">Reset View</button>
+        </div>
+      </div>
+
+      <div class="map-grid">
+        <!-- Computer Graphics Canvas Component -->
+        <div class="canvas-wrapper">
+          <canvas id="museum-canvas" width="760" height="460" role="img" aria-label="Interactive museum floor plan showing gallery rooms, accessibility lifts, and highlighted walking route"></canvas>
+          <div class="canvas-legend" aria-hidden="true">
+            <span><i class="legend-dot start"></i> Main Entrance / Lift</span>
+            <span><i class="legend-dot route"></i> Active Route</span>
+            <span><i class="legend-dot open"></i> Open Exhibit</span>
+            <span><i class="legend-dot closed"></i> Closed / Detour</span>
+          </div>
+        </div>
+
+        <!-- Text & Table Alternative (Mandatory WCAG & Part C.3 Requirement) -->
+        <div class="route-text-panel">
+          <h3>Step-by-Step Text Directions (Non-Visual Alternative)</h3>
+          <p id="route-summary-text" class="route-summary">Select a destination to compute indoor directions.</p>
+          <ol id="step-by-step-list" class="directions-list"></ol>
+
+          <details class="data-table-details">
+            <summary>View Gallery Coordinates & Accessibility Table</summary>
+            <table class="accessible-table">
+              <thead>
+                <tr>
+                  <th>Wing</th>
+                  <th>Floor</th>
+                  <th>Step-Free</th>
+                  <th>Distance</th>
+                </tr>
+              </thead>
+              <tbody id="map-table-body"></tbody>
+            </table>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: SAVED ITINERARY ==================== -->
+    <section id="view-saved" class="view-section hidden" aria-labelledby="saved-heading">
+      <div class="section-header">
+        <h2 id="saved-heading">Saved Exhibits & Personal Visit Notes</h2>
+        <p class="helper-text">Persisted automatically in your browser so your itinerary survives page reloads.</p>
+      </div>
+      <div id="saved-empty" class="state-box">
+        <p>You have not saved any exhibits yet. Bookmark exhibits from the Explore view to build a custom list.</p>
+      </div>
+      <div id="saved-list" class="exhibit-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW 5: CURATOR CONTENT WORKFLOW ==================== -->
+    <section id="view-curator" class="view-section hidden" aria-labelledby="curator-heading">
+      <div class="section-header">
+        <h2 id="curator-heading">Curator Content & Accessibility Studio</h2>
+        <p class="helper-text">
+          Curators must provide both English and Urdu text, an audio description, and a historical source citation before publishing.
+        </p>
+      </div>
+
+      <form id="curator-form" class="curator-form" novalidate>
+        <div class="form-grid">
+          <label class="field">
+            <span>Exhibit Title (English) *</span>
+            <input type="text" id="cur-title-en" required placeholder="e.g., Bronze Dancing Girl Replica" />
+          </label>
+
+          <label class="field">
+            <span>Exhibit Title (Urdu) *</span>
+            <input type="text" id="cur-title-ur" dir="rtl" required placeholder="مثال: کانسی کی رقاصہ" />
+          </label>
+
+          <label class="field">
+            <span>Gallery Wing *</span>
+            <select id="cur-wing">
+              <option value="North Wing">North Wing (Floor 1)</option>
+              <option value="East Wing">East Wing (Floor 1)</option>
+              <option value="West Wing">West Wing (Floor 2)</option>
+              <option value="South Gallery">South Gallery (Floor 2)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Display Status *</span>
+            <select id="cur-status">
+              <option value="open">Open on Display</option>
+              <option value="closed">Closed for Conservation</option>
+            </select>
+          </label>
+
+          <label class="field full-width">
+            <span>Full Story & Transcript (English) *</span>
+            <textarea id="cur-transcript-en" rows="3" required placeholder="Provide complete narrative and spoken transcript..."></textarea>
+          </label>
+
+          <label class="field full-width">
+            <span>Audio / Visual Description for Blind Visitors *</span>
+            <textarea id="cur-audiodesc" rows="2" required placeholder="Describe shape, material, color, texture, and scale..."></textarea>
+          </label>
+
+          <label class="field full-width">
+            <span>Historical Citation & Provenance *</span>
+            <input type="text" id="cur-citation" required placeholder="e.g., Archaeological Survey Archive, Cat. #1926-44" />
+          </label>
+
+          <label class="checkbox-label">
+            <input type="checkbox" id="cur-step-free" checked />
+            <span>Step-Free Gallery Access Verified</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Publish Exhibit Record</button>
+          <button type="button" id="curator-reset-db-btn" class="btn btn-secondary">Reset Synthetic Dataset (105 Records)</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>HCI & Computer Graphics Complex Computing Project #14 • Museum & Cultural Heritage Guide • Synthetic Dataset for Academic Evaluation</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="graphics.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
